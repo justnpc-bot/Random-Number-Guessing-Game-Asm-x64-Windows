@@ -19,6 +19,7 @@ greater_len = . - greater
 .section .bss
 	.lcomm hstdin, 8
 	.lcomm hstdout, 8
+	.lcomm seed, 8
 	.lcomm rand_num, 4
 
 .section .text
@@ -35,8 +36,17 @@ main:
 	call GetStdHandle
 	mov %rax, hstdout(%rip)
 	
-	call rng
-	mov %rax, rand_num(%rip)
+	xor %rcx, %rcx
+	lea seed(%rip), %rdx
+	mov $8, %r8
+	mov $2, %r9
+	call BCryptGenRandom
+	
+	mov seed(%rip), %rax
+	xor %rdx, %rdx
+	mov $100, %rcx
+	div %rcx
+	mov %rdx, rand_num(%rip)
 	
 .loop1:
 	call GetProcessedInput
@@ -74,15 +84,11 @@ main:
 	leave
 	ret
 
-/*TODO: implement rng or use windows api or clib api or anythink else for rng*/
-rng:
-	mov $4, %rax
-	ret
-	
+/*TODO: DON'T TRUST USER*/
 GetProcessedInput:
 	push %rbp
 	mov %rsp, %rbp
-	sub $40, %rsp
+	sub $48, %rsp
 	
 	mov hstdout(%rip), %rcx
 	lea prompt(%rip), %rdx
